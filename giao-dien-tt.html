@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Test Payment - CV Compass</title>
+  <style>
+    body { font-family: Inter, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial; background:#f6f8fb; color:#111; padding:24px; }
+    .card { max-width:720px; margin:24px auto; background:#fff; border-radius:12px; box-shadow:0 6px 18px rgba(12,20,40,0.06); padding:20px; }
+    h1 { margin:0 0 8px; font-size:20px; }
+    label { display:block; margin-top:12px; font-size:13px; color:#333; }
+    input[type="text"], input[type="number"], select, textarea {
+      width:100%; padding:10px 12px; margin-top:6px; border-radius:8px; border:1px solid #e6e9ef; box-sizing:border-box;
+      font-size:14px;
+    }
+    .row { display:flex; gap:12px; }
+    .row > * { flex:1; }
+    button { margin-top:16px; padding:10px 14px; border-radius:10px; border:0; background:#2563eb; color:#fff; cursor:pointer; font-weight:600; }
+    button.secondary { background:#6b7280; }
+    pre { background:#0b1220; color:#e6edf3; padding:12px; border-radius:8px; overflow:auto; font-size:13px; }
+    .hint { font-size:13px; color:#6b7280; margin-top:8px; }
+    .actions { display:flex; gap:8px; margin-top:10px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Test tạo đơn thanh toán (Fake / Sandbox)</h1>
+    <p class="hint">Gửi JSON tới <code>/create_payment</code> (Flask). Mặc định trang này sẽ gửi tới <code>http://127.0.0.1:5000/create_payment</code>. Nếu Flask chạy ở host/port khác, chỉnh biến <strong>API_URL</strong> trong script.</p>
+
+    <label>Order ID
+      <input id="order_id" type="text" value="order-001" />
+    </label>
+
+    <div class="row">
+      <label>Amount (VNĐ)
+        <input id="amount" type="number" value="100000" />
+      </label>
+
+      <label>Loại đơn
+        <select id="order_type">
+          <option value="xu">Xu (gói xu)</option>
+          <option value="premium">Premium (tháng)</option>
+          <option value="other">Khác</option>
+        </select>
+      </label>
+    </div>
+
+    <label>Order description
+      <textarea id="order_desc" rows="2">Thanh toán thử trên CV Compass</textarea>
+    </label>
+
+    <label>Bank code (tùy chọn)
+      <input id="bank_code" type="text" placeholder="e.g. NCB, AGRIBANK,..." />
+    </label>
+
+    <label style="margin-top:10px;">
+      <input id="auto_redirect" type="checkbox" /> Tự động redirect tới payment_url khi có (mặc định tắt)
+    </label>
+
+    <div class="actions">
+      <button id="btn_create">Tạo đơn (POST)</button>
+      <button id="btn_reset" class="secondary" type="button">Reset form</button>
+    </div>
+
+    <h3 style="margin-top:18px">Kết quả API</h3>
+    <pre id="result">Chưa có kết quả</pre>
+
+    <div style="margin-top:12px;">
+      <button id="btn_open" class="secondary">Mở payment_url</button>
+    </div>
+  </div>
+
+  <script>
+    // Nếu Flask chạy ở host/port khác, đổi URL ở đây
+    const API_URL = "http://127.0.0.1:5000/create_payment";
+
+    const el = {
+      order_id: document.getElementById("order_id"),
+      amount: document.getElementById("amount"),
+      order_type: document.getElementById("order_type"),
+      order_desc: document.getElementById("order_desc"),
+      bank_code: document.getElementById("bank_code"),
+      auto_redirect: document.getElementById("auto_redirect"),
+      btn_create: document.getElementById("btn_create"),
+      btn_open: document.getElementById("btn_open"),
+      btn_reset: document.getElementById("btn_reset"),
+      result: document.getElementById("result"),
+    };
+
+    let lastPaymentUrl = null;
+
+    el.btn_create.addEventListener("click", async () => {
+      el.result.textContent = "Đang gửi request...";
+      const payload = {
+        order_id: el.order_id.value.trim(),
+        amount: Number(el.amount.value),
+        order_desc: el.order_desc.value.trim(),
+        order_type: el.order_type.value,
+        bank_code: el.bank_code.value.trim()
+      };
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        const text = await res.text();
+        // Thử parse JSON, nếu không parse được show raw text
+        let data;
+        try { data = JSON.parse(text); } catch (e) { data = { raw: text }; }
+
+        el.result.textContent = JSON.stringify(data, null, 2);
+
+        // nếu trả về payment_url thì lưu để mở
+        if (data && data.payment_url) {
+          lastPaymentUrl = data.payment_url;
+          el.btn_open.disabled = false;
+
+          if (el.auto_redirect.checked) {
+            // mở link trong tab mới
+            window.open(lastPaymentUrl, "_blank");
+          }
+        } else {
+          lastPaymentUrl = null;
+          el.btn_open.disabled = true;
+        }
+      } catch (err) {
+        el.result.textContent = "Lỗi khi gọi API:\n" + err.toString();
+        el.btn_open.disabled = true;
+      }
+    });
+
+    el.btn_open.addEventListener("click", () => {
+      if (lastPaymentUrl) window.open(lastPaymentUrl, "_blank");
+      else alert("Chưa có payment_url hợp lệ.");
+    });
+
+    el.btn_reset.addEventListener("click", () => {
+      el.order_id.value = "order-001";
+      el.amount.value = 100000;
+      el.order_desc.value = "Thanh toán thử trên CV Compass";
+      el.bank_code.value = "";
+      el.order_type.value = "xu";
+      el.result.textContent = "Đã reset form";
+    });
+
+    // disable mở link nếu chưa có
+    el.btn_open.disabled = true;
+  </script>
+</body>
+</html>

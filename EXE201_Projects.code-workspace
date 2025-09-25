@@ -1,0 +1,13 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../../Downloads/vnpay_python/vnpay_python"
+		}
+	],
+	"settings": {
+		"liveServer.settings.multiRootWorkspaceName": "EXE201_Projects"
+	}
+}

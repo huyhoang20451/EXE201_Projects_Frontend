@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/x-icon" href="../static/favicon.ico">
+    <link rel="stylesheet" href="/static/css/style.css">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=upload" />
+    <title>Quét CV của bạn</title>
+</head>
+<body style="background-color: #F6FCFF;">
+    <!--Bắt đầu phần header-->
+    <div class="header">
+        <div class="header-logo">
+            <img src="/static/images/Screenshot 2025-08-25 150046.png" alt="Logo CV Compass">
+        </div>
+        <div class="header-menu"> <!-- Menu lựa chọn -->
+            <ul>
+                <li><a href="/home-logged-in?username={{username}}">Trang chủ</a></li>
+                <li><a href="/aboutus-logged-in?username={{username}}">Về chúng tôi</a></li>
+                <li><a href="/finding-jobs?username={{username}}">Tìm việc làm</a></li>
+                <li><a href="/ocr-scan-logged-in?username={{username}}">Quét CV bằng OCR</a></li>
+                <li><a href="/pricing-user-loggedin?username={{username}}">Gói dịch vụ</a></li>
+            </ul>
+        </div>
+        <div class="header-actions">
+            <!--Chào mừng khi đăng nhập thành công-->
+            <p id="welcome-user">Chào mừng, {{username}}!</p>
+            <p style="display: flex; align-items: center; background-color: #D1E9F6; padding: 5px 10px; border-radius: 5px;"><img style="width: 20px; height: 20px;" src="/static/images/coin.png" alt="Coin"><strong></strong></p>
+            <script>
+                async function fetchCoin() {
+                    try {
+                    const response = await fetch(`/api/get-coin?username={{username}}`);
+                    const data = await response.json();
+                    if (data.success) {
+                        document.querySelector('.header-actions strong').textContent = data.coin;
+                    } else {
+                        console.error('Lỗi khi lấy số coin:', data.msg);
+                    }
+                } catch (error) {
+                    console.error('Lỗi mạng khi lấy số coin:', error);
+                }
+            }
+            // Gọi hàm khi trang được tải
+            window.onload = fetchCoin;
+            </script>
+        </div>
+
+        <div class="user-avatar">
+            <img onclick="boxAppear()" style="width: 40px; height: 40px; border-radius: 50%;" src="/static/images/user_avatar.png" alt="User Avatar">
+        </div>
+        <script>
+            function boxAppear() {
+                const box = document.createElement('div');
+                box.style.position = 'absolute';
+                box.style.top = '60px';
+                box.style.right = '20px';
+                box.style.backgroundColor = '#fff';
+                box.style.border = '1px solid #ccc';
+                box.style.borderRadius = '5px';
+                box.style.boxShadow = '0 2px 10px rgba(0, 0, 0, 0.1)';
+                box.style.padding = '10px';
+                box.innerHTML = `
+                    <p><a href="/edit-profile?username={{username}}" style="text-decoration:none;color:#222;">Hồ sơ của tôi</a></p>
+                    <p><a href="/mycv-settings?username={{username}}" style="text-decoration:none;color:#222;">CV của tôi</a></p>
+                    <p><a href="/system-settings?username={{username}}" style="text-decoration:none;color:#222;">Cài đặt tài khoản</a></p>
+                    <p><a href="/home" style="text-decoration:none;color:#222;">Đăng xuất</a></p>
+                `;
+                document.body.appendChild(box);
+                document.addEventListener('click', function handleClickOutside(event) {
+                    if (!box.contains(event.target) && event.target !== document.querySelector('.user-avatar img')) {
+                        box.remove();
+                        document.removeEventListener('click', handleClickOutside);
+                    }
+                });
+            }
+        </script>
+
+        <div class="header-nhatuyendung">
+           <p class="cau_hoi">Bạn là nhà tuyển dụng?</p>
+           <p><a href="/business-home" target='_blank'>Đăng tin ngay</a></p>
+        </div>
+    </div> <!-- kết thúc phần header -->
+    <div class="introduction"> <!-- Bắt đầu phần tựa đề -->
+        <div class="background_intro">
+            <!-- <img src="../img_bgr.png" alt="Introduction Image"> -->
+        </div>
+    </div>
+    <div class="ocr-scan-container">
+        <div class="ocr-left">
+            <div class="ocr-back">Quay lại</div>
+            <div class="ocr-title">Quét CV bằng OCR</div>
+            <p class="ocr-desc">Tải lên CV của bạn, chúng tôi tự động quét và trích xuất thông tin để so sánh với JD (Job Description)</p>
+            <div class="ocr-btn-group">
+                <form style="display: inline-block;" id="uploadForm">
+                    <input type="file" id="myFile" name="filename" accept="image/*,.pdf,.doc,.docx">
+                    <input type="submit" value="Quét CV">
+                </form>
+                <button onclick="location.href='/create-free-cv'" class="ocr-btn create">Tạo CV miễn phí</button>
+            </div>
+            <div class="ocr-support">Hỗ trợ các file định dạng JPG, PNG, PDF, .DOC, .DOCX</div>
+            <div>Kết quả quét được:</div>
+            <div id="ocr-result" style="margin-top:18px; background:#EAF4FF; border-radius:8px; padding:16px; display: none;">
+                <h3>Kết quả OCR</h3>
+                <div class="field"><span class="label">Họ và tên:</span> <span id="ho_ten"></span></div>
+                <div class="field"><span class="label">Email:</span> <span id="email"></span></div>
+                <div class="field"><span class="label">Vị trí tuyển dụng:</span> <span id="vi_tri"></span></div>
+                <div class="field"><span class="label">Kinh nghiệm:</span> <span id="kinh_nghiem"></span></div>
+            </div>
+        </div>
+        <div class="ocr-right">
+            <div class="cv-preview">
+                <img src="/static/images/cv_sample.png" alt="CV Preview" class="cv-img">
+                <div class="cv-filename">&lt;CV1.pdf&gt;</div>
+                <button onclick="location.href='/top10-best-jd?username={{username}}'" class="ocr-btn match">Tìm JD phù hợp</button>
+            </div>
+        </div>
+    </div>
+    <footer class="footer">
+        <div class="footer-contact">
+            <div class="footer-contact-item">
+                <i class="fa fa-phone"></i>
+                <span>0123456789</span>
+    </div>
+    <div class="footer-contact-item">
+      <i class="fa fa-envelope"></i>
+      <span>hexacode@gmail.com</span>
+    </div>
+  </div>
+  <!--Footer-->
+  <div class="footer-logo">
+    <img src="/static/images/hexacode_logo.png" alt="Hexacode Logo" class="footer-logo-img">
+    <div class="footer-logo-text">HEXACODE</div>
+  </div>
+  <div class="footer-links">
+    <div class="footer-links-group">
+      <div class="footer-links-title">Overview</div>
+      <a href="#">App</a>
+    </div>
+    <div class="footer-links-group">
+      <div class="footer-links-title">Company</div>
+      <a href="/home-logged-in?username={{username}}">Home</a>
+      <a href="/aboutus-logged-in?username={{username}}">About us</a>
+      <a href="/pricing-user-loggedin?username={{username}}">Pricing</a>
+    </div>
+    <div class="footer-links-group">
+      <div class="footer-links-title">Follow us</div>
+      <a href="#"><i class="fa fa-facebook"></i> CVCompass</a>
+      <a href="#"><i class="fa fa-tiktok"></i> CVCompass</a>
+    </div>
+  </div>
+</footer>
+<script>
+document.getElementById('myFile').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const previewImg = document.querySelector('.cv-img');
+    const previewName = document.querySelector('.cv-filename');
+    // Nếu là ảnh thì hiển thị ảnh, nếu là file khác thì chỉ hiển thị tên
+    if (file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+            previewImg.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+    } else {
+        previewImg.src = '/static/images/cv_sample.png'; // giữ ảnh mẫu cho file không phải ảnh
+    }
+    previewName.textContent = file.name;
+});
+
+// Xử lý submit form
+document.getElementById('uploadForm').addEventListener('submit', function(e) {
+    e.preventDefault(); // Ngăn form submit mặc định
+    sendRequest(); // Gọi hàm OCR
+});
+
+async function sendRequest() {
+    const fileInput = document.getElementById("myFile");
+    const file = fileInput.files[0];
+    
+    if (!file) {
+        alert("Vui lòng chọn file để upload!");
+        return;
+    }
+    
+    let formData = new FormData();
+    formData.append("file", file);
+
+    try {
+        let response = await fetch("https://27211de6f86d.ngrok-free.app/ocr", {
+            method: "POST",
+            body: formData,
+            headers: {
+                'ngrok-skip-browser-warning': 'true'
+            }
+        });
+        
+        let data = await response.json();
+        console.log('API Response:', data); // Debug
+
+        if (data.success) {
+            document.getElementById("ocr-result").style.display = "block";
+            document.getElementById("ho_ten").textContent = data.data.ho_ten || "Không tìm thấy";
+            document.getElementById("email").textContent = data.data.email || "Không tìm thấy";
+            document.getElementById("vi_tri").textContent = data.data.vi_tri_tuyen_dung || "Không tìm thấy";
+            document.getElementById("kinh_nghiem").textContent = data.data.kinh_nghiem || "Không tìm thấy";
+        } else {
+            alert("OCR lỗi: " + (data.error || "Lỗi không xác định"));
+            console.error('OCR Error:', data);
+        }
+    } catch (error) {
+        console.error('Network Error:', error);
+        alert("Lỗi mạng: " + error.message);
+    }
+}
+</script>
+</body>
+</html>
