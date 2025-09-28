@@ -9,9 +9,6 @@ from passlib.context import CryptContext
 from pydantic import BaseModel
 from typing import List, Optional
 from datetime import datetime, timedelta
-import urllib.parse
-import hmac
-import hashlib
 from vnpay import vnpay as VnPayHelper
 # File is not defined
 
@@ -142,7 +139,10 @@ def signup(request: Request, username: str = Form(...), password: str = Form(...
 @app.post("/login", response_class=HTMLResponse)
 def login(username: str = Form(...), password: str = Form(...)):
     users = load_users()
-    user = users.get(username)
+    if isinstance(users, dict):
+        user = users.get(username)
+    else:
+        user = next((u for u in users if u.get("username") == username), None)
 
     if not user or not pwd_context.verify(password, user["password"]):
         raise HTTPException(status_code=400, detail="Sai tên đăng nhập hoặc mật khẩu")
@@ -187,7 +187,10 @@ def login_form(request: Request):
 @app.post("/login", response_class=HTMLResponse)
 def login(request: Request, username: str = Form(...), password: str = Form(...)):
     users = load_users()
-    user = users.get(username)
+    if isinstance(users, dict):
+        user = users.get(username)
+    else:
+        user = next((u for u in users if u.get("username") == username), None)
 
     if not user or not pwd_context.verify(password, user["password"]):
         raise HTTPException(status_code=400, detail="Sai tên đăng nhập hoặc mật khẩu")
@@ -248,7 +251,10 @@ def top10_best_jd(request: Request, username: str):
 def top10_best_jd_detail(request: Request, username: str):
     job_description = load_jd()
     users = load_users()
-    user = users.get(username)
+    if isinstance(users, dict):
+        user = users.get(username)
+    else:
+        user = next((u for u in users if u.get("username") == username), None)
     coin = user.get("coin", 0) if user else 0
     if not job_description:
         raise HTTPException(status_code=404, detail="Job not found")
@@ -332,7 +338,10 @@ def top10_best_jd_unblur(request: Request, username: str):
 @app.get("/api/deduct-coin")
 def deduct_coin(username: str, amount: int):
     users = load_users()
-    user = users.get(username)
+    if isinstance(users, dict):
+        user = users.get(username)
+    else:
+        user = next((u for u in users if u.get("username") == username), None)
     if not user:
         return JSONResponse(content={"success": False, "msg": "Không tìm thấy người dùng."})
     coin = user.get("coin", 0)
@@ -345,7 +354,10 @@ def deduct_coin(username: str, amount: int):
 @app.get("/api/get-coin")
 def get_coin(username: str):
     users = load_users()
-    user = users.get(username)
+    if isinstance(users, dict):
+        user = users.get(username)
+    else:
+        user = next((u for u in users if u.get("username") == username), None)
     if not user:
         return {"success": False, "msg": "Không tìm thấy người dùng.", "coin": 0}
     coin = user.get("coin", 0)
@@ -464,7 +476,10 @@ def system_settings(request: Request, username: str):
 @app.get("/finding-jobs", response_class=HTMLResponse)
 def finding_jobs(request: Request, username: str):
     users = load_users()
-    user = users.get(username)
+    if isinstance(users, dict):
+        user = users.get(username)
+    else:
+        user = next((u for u in users if u.get("username") == username), None)
     return templates.TemplateResponse("finding-jobs.html", {"request": request, "username": username, "user": user})
 
 @app.api_route("/payment", methods=["GET", "POST"], response_class=HTMLResponse)
@@ -489,7 +504,10 @@ async def payment(request: Request, username: str = None):
             username = qp.get("username") or None
 
     users = load_users()
-    user = users.get(username) if username else None
+    if isinstance(users, dict):
+        user = users.get(username) if username else None
+    else:
+        user = next((u for u in users if u.get("username") == username), None) if username else None
 
     if package == 'premium':
         return templates.TemplateResponse(
@@ -572,7 +590,10 @@ def premium_checkout(request: Request, username: Optional[str] = None, package: 
     supplied.
     """
     users = load_users()
-    user = users.get(username) if username else None
+    if isinstance(users, dict):
+        user = users.get(username) if username else None
+    else:
+        user = next((u for u in users if u.get("username") == username), None) if username else None
 
     # Ensure context has safe defaults
     ctx_package = package or "premium"
@@ -601,7 +622,10 @@ def coin_checkout(request: Request, username: Optional[str] = None, package: Opt
     supplied.
     """
     users = load_users()
-    user = users.get(username) if username else None
+    if isinstance(users, dict):
+        user = users.get(username) if username else None
+    else:
+        user = next((u for u in users if u.get("username") == username), None) if username else None
 
     # Ensure context has safe defaults
     ctx_package = package or "xu"

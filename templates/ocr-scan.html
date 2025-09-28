@@ -215,6 +215,51 @@ async function sendRequest() {
         alert("Lỗi mạng: " + error.message);
     }
 }
+
+function processOCR(file) {
+    const resultDiv = document.getElementById('ocr-result');
+    resultDiv.innerHTML = 'Đang xử lý CV...';
+    resultDiv.style.whiteSpace = 'pre-line'; // giữ định dạng xuống dòng
+    // Tạo FormData để upload file
+    const formData = new FormData();
+    formData.append('file', file);
+    // Nếu API cần prompt, có thể thêm dòng này:
+    // formData.append('prompt', 'extract full text');
+    const url_model_load = "https://bc7da55f4a9f.ngrok-free.app/ocr";
+    fetch(url_model_load, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'ngrok-skip-browser-warning': 'true'
+        }
+    })
+    .then(response => response.json())
+    .then(result => {
+        // Nếu API trả về result.data là text đã format sẵn:
+        if (result.success && result.data) {
+            resultDiv.textContent = result.data;
+        } else if (result.success) {
+            // Nếu API trả về từng trường, ghép lại thành text lớn
+            let text = '';
+            if (result.name) text += `Assistant: Họ và tên: ${result.name}\n`;
+            if (result.email) text += `Địa chỉ email: ${result.email}\n`;
+            if (result.position) text += `Vị trí tuyển dụng: ${result.position}\n`;
+            if (result.kinh_nghiem) text += `Kinh nghiệm:\n${result.kinh_nghiem}\n`;
+            if (result.muc_tieu) text += `- Mục tiêu nghề nghiệp:\n${result.muc_tieu}\n`;
+            if (result.hoc_van) text += `- Học vấn:\n${result.hoc_van}\n`;
+            if (result.tin_hoc) text += `- Tin học:\n${result.tin_hoc}\n`;
+            if (result.ngoai_ngu) text += `- Ngoại ngữ:\n${result.ngoai_ngu}\n`;
+            if (result.lien_he) text += `- Người liên hệ: ${result.lien_he}\n`;
+            resultDiv.textContent = text || 'Không tìm thấy';
+        } else {
+            resultDiv.textContent = 'Quét thất bại. Vui lòng thử lại.';
+        }
+    })
+    .catch(error => {
+        console.error('Lỗi khi gọi API OCR:', error);
+        resultDiv.textContent = 'Đã xảy ra lỗi. Vui lòng thử lại.';
+    });
+}
 </script>
 </body>
 </html>

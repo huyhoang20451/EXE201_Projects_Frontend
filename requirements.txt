@@ -1,0 +1,9 @@
+flask
+flask_sqlalchemy
+fastapi
+jinja2
+uvicorn
+pydantic
+starlette
+requests
+python-multipart
